@@ -39,10 +39,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "rust";
-            window.path_to_searchindex_js = "searchindex-4e3617cd.js";
+            window.path_to_searchindex_js = "searchindex-183a7113.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-7b259daa.js"></script>
+        <script src="toc-2b8059e1.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -1266,6 +1266,255 @@ sudo ufw allow from 172.17.0.0/16 to any port 11434
 <li>配置方法可能随 Ollama 版本更新而变化，建议参考官方文档</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="fzf命令行模糊查找工具"><a class="header" href="#fzf命令行模糊查找工具">fzf：命令行模糊查找工具</a></h1>
+<h2 id="官方网站"><a class="header" href="#官方网站">官方网站</a></h2>
+<ul>
+<li><a href="https://github.com/junegunn/fzf">GitHub 仓库</a></li>
+<li><a href="https://junegunn.github.io/fzf/search-syntax/">使用手册</a></li>
+</ul>
+<h2 id="安装-fzf"><a class="header" href="#安装-fzf">安装 fzf</a></h2>
+<h3 id="源码安装推荐"><a class="header" href="#源码安装推荐">源码安装（推荐）</a></h3>
+<pre><code class="language-bash"># 克隆 fzf 仓库
+git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
+
+# 运行安装脚本
+~/.fzf/install
+</code></pre>
+<h3 id="包管理器安装"><a class="header" href="#包管理器安装">包管理器安装</a></h3>
+<pre><code class="language-bash"># Ubuntu/Debian
+sudo apt install fzf
+
+# Arch Linux
+sudo pacman -S fzf
+
+# macOS (Homebrew)
+brew install fzf
+
+# 安装后需要运行
+$(brew --prefix)/opt/fzf/install
+</code></pre>
+<h2 id="配置-bashrc"><a class="header" href="#配置-bashrc">配置 .bashrc</a></h2>
+<h3 id="基础示例切换-git-分支"><a class="header" href="#基础示例切换-git-分支">基础示例：切换 Git 分支</a></h3>
+<pre><code class="language-bash"># 使用 fzf 选择并切换 Git 分支
+alias gcb="git branch | fzf --preview 'git show --color=always {-1}' \
+                 --bind 'enter:become(git checkout {-1})' \
+                 --height 60% --layout reverse"
+</code></pre>
+<h3 id="初始化-fzf-环境"><a class="header" href="#初始化-fzf-环境">初始化 fzf 环境</a></h3>
+<pre><code class="language-bash"># fzf 初始化
+eval "$(~/.fzf/bin/fzf --bash)"
+[ -f ~/.fzf.bash ] &amp;&amp; source ~/.fzf.bash
+</code></pre>
+<h2 id="默认快捷键"><a class="header" href="#默认快捷键">默认快捷键</a></h2>
+<p>fzf 内置了以下默认快捷键：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>快捷键</th><th>功能</th></tr>
+</thead>
+<tbody>
+<tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>搜索命令历史</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>T</kbd></td><td>搜索文件和目录</td></tr>
+<tr><td><kbd>Alt</kbd>+<kbd>C</kbd></td><td>切换目录</td></tr>
+</tbody>
+</table>
+</div>
+<p>你可以自定义这些功能：</p>
+<h2 id="高级配置-1"><a class="header" href="#高级配置-1">高级配置</a></h2>
+<h3 id="1-命令历史搜索优化"><a class="header" href="#1-命令历史搜索优化">1. 命令历史搜索优化</a></h3>
+<pre><code class="language-bash"># 使用 Ctrl-Y 复制命令到剪贴板
+export FZF_CTRL_R_OPTS="
+  --bind 'ctrl-y:execute-silent(echo -n {2..} | pbcopy)+abort'
+  --color header:italic
+  --header '按 Ctrl-Y 复制命令到剪贴板'
+  --height 80% --layout reverse"
+</code></pre>
+<h3 id="2-文件搜索优化"><a class="header" href="#2-文件搜索优化">2. 文件搜索优化</a></h3>
+<pre><code class="language-bash"># 使用 bat 预览文件内容
+export FZF_CTRL_T_OPTS="
+  --walker-skip .git,node_modules,target
+  --preview 'batcat -n --color=always {}'
+  --bind 'ctrl-/:change-preview-window(down|hidden|)'
+  --height 80% --layout reverse"
+</code></pre>
+<h3 id="3-目录切换优化"><a class="header" href="#3-目录切换优化">3. 目录切换优化</a></h3>
+<pre><code class="language-bash"># 使用 tree 预览目录结构
+export FZF_ALT_C_OPTS="
+  --walker-skip .git,node_modules,target
+  --preview 'tree -C {}'
+  --height 80% --layout reverse"
+</code></pre>
+<h3 id="4-高级搜索函数ripgrep---fzf---vim"><a class="header" href="#4-高级搜索函数ripgrep---fzf---vim">4. 高级搜索函数：ripgrep -&gt; fzf -&gt; vim</a></h3>
+<pre><code class="language-bash"># 安装依赖：sudo apt install -y ripgrep bat
+rfv() (
+  RELOAD='reload:rg --column --color=always --smart-case {q} || :'
+  OPENER='if [[ $FZF_SELECT_COUNT -eq 0 ]]; then
+            vim {1} +{2}     # 无选择：在 Vim 中打开当前行
+          else
+            vim +cw -q {+f}  # 有选择：为选中项创建 quickfix 列表
+          fi'
+  fzf --disabled --ansi --multi \
+      --bind "start:$RELOAD" --bind "change:$RELOAD" \
+      --bind "enter:become:$OPENER" \
+      --bind "ctrl-o:execute:$OPENER" \
+      --bind 'alt-a:select-all,alt-d:deselect-all,ctrl-/:toggle-preview' \
+      --delimiter : \
+      --preview 'batcat --style=full --color=always --highlight-line {2} {1}' \
+      --preview-window '~4,+{2}+4/3,&lt;80(up)' \
+      --query "$*"
+)
+</code></pre>
+<blockquote>
+<p><strong>提示</strong>：在 fzf 界面中，按 <kbd>Esc</kbd> 键可以退出。</p>
+</blockquote>
+<h2 id="常用功能"><a class="header" href="#常用功能">常用功能</a></h2>
+<h3 id="1-搜索文件内容"><a class="header" href="#1-搜索文件内容">1. 搜索文件内容</a></h3>
+<pre><code class="language-bash"># 在当前目录递归搜索包含 "keyword" 的文件
+rg --color=always -n "keyword" | fzf
+
+# 使用预览功能
+rg --color=always -n "keyword" | fzf --preview 'batcat --color=always --highlight-line {2} {1}'
+</code></pre>
+<h3 id="2-进程管理"><a class="header" href="#2-进程管理">2. 进程管理</a></h3>
+<pre><code class="language-bash"># 搜索并管理进程
+ps aux | fzf
+
+# 杀死选中的进程
+ps aux | fzf --multi | awk '{print $2}' | xargs kill -9
+</code></pre>
+<h3 id="3-git-操作"><a class="header" href="#3-git-操作">3. Git 操作</a></h3>
+<pre><code class="language-bash"># 查看 Git 提交历史
+git log --oneline --graph --color=always | fzf
+
+# 选择并查看特定提交
+git log --oneline --graph --color=always | fzf --preview 'git show --color=always {1}'
+</code></pre>
+<h3 id="4-ssh-主机连接"><a class="header" href="#4-ssh-主机连接">4. SSH 主机连接</a></h3>
+<pre><code class="language-bash"># 从 SSH 配置中选择主机
+grep "^Host" ~/.ssh/config | cut -d' ' -f2 | fzf --preview 'ssh {} "hostname &amp;&amp; whoami"'
+</code></pre>
+<h2 id="配置技巧"><a class="header" href="#配置技巧">配置技巧</a></h2>
+<h3 id="1-主题定制"><a class="header" href="#1-主题定制">1. 主题定制</a></h3>
+<pre><code class="language-bash"># 使用 solarized 主题
+export FZF_DEFAULT_OPTS="--color=bg+:#073642,bg:#002b36,spinner:#719e07,hl:#586e75 \
+--color=fg:#839496,header:#586e75,info:#cb4b16,pointer:#719e07 \
+--color=marker:#719e07,fg+:#839496,prompt:#719e07,hl+:#719e07"
+</code></pre>
+<h3 id="2-布局设置"><a class="header" href="#2-布局设置">2. 布局设置</a></h3>
+<pre><code class="language-bash"># 设置默认布局
+export FZF_DEFAULT_OPTS="--height 40% --layout=reverse --border"
+</code></pre>
+<h3 id="3-搜索命令"><a class="header" href="#3-搜索命令">3. 搜索命令</a></h3>
+<pre><code class="language-bash"># 使用 fd 替代 find（更快）
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
+</code></pre>
+<h2 id="与其他工具集成"><a class="header" href="#与其他工具集成">与其他工具集成</a></h2>
+<h3 id="1-与-vim-集成"><a class="header" href="#1-与-vim-集成">1. 与 Vim 集成</a></h3>
+<pre><code class="language-vim">" 安装 fzf.vim 插件
+Plug 'junegunn/fzf', { 'do': { -&gt; fzf#install() } }
+Plug 'junegunn/fzf.vim'
+
+" 快捷键映射
+nnoremap &lt;C-p&gt; :Files&lt;CR&gt;
+nnoremap &lt;C-g&gt; :Rg&lt;CR&gt;
+nnoremap &lt;C-b&gt; :Buffers&lt;CR&gt;
+</code></pre>
+<h3 id="2-与-zsh-集成"><a class="header" href="#2-与-zsh-集成">2. 与 Zsh 集成</a></h3>
+<pre><code class="language-bash"># 在 .zshrc 中添加
+[ -f ~/.fzf.zsh ] &amp;&amp; source ~/.fzf.zsh
+</code></pre>
+<h3 id="3-与-tmux-集成"><a class="header" href="#3-与-tmux-集成">3. 与 Tmux 集成</a></h3>
+<pre><code class="language-bash"># 在 tmux 中使用 fzf
+tmux list-sessions | fzf | cut -d: -f1 | xargs tmux switch-client -t
+</code></pre>
+<h2 id="性能优化-1"><a class="header" href="#性能优化-1">性能优化</a></h2>
+<h3 id="1-使用更快的查找工具"><a class="header" href="#1-使用更快的查找工具">1. 使用更快的查找工具</a></h3>
+<pre><code class="language-bash"># 安装 fd (替代 find)
+sudo apt install fd-find  # Ubuntu
+brew install fd           # macOS
+
+# 配置 fzf 使用 fd
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+</code></pre>
+<h3 id="2-缓存结果"><a class="header" href="#2-缓存结果">2. 缓存结果</a></h3>
+<pre><code class="language-bash"># 对于大型目录，可以使用缓存
+export FZF_DEFAULT_COMMAND='find . -type f 2&gt;/dev/null | head -10000'
+</code></pre>
+<h3 id="3-限制搜索范围"><a class="header" href="#3-限制搜索范围">3. 限制搜索范围</a></h3>
+<pre><code class="language-bash"># 忽略特定目录
+export FZF_DEFAULT_COMMAND='find . -type f -not -path "*/node_modules/*" -not -path "*/.git/*"'
+</code></pre>
+<h2 id="常见问题-1"><a class="header" href="#常见问题-1">常见问题</a></h2>
+<h3 id="问题-1安装后快捷键不生效"><a class="header" href="#问题-1安装后快捷键不生效">问题 1：安装后快捷键不生效</a></h3>
+<pre><code class="language-bash"># 重新加载 shell 配置
+source ~/.bashrc
+# 或
+source ~/.zshrc
+</code></pre>
+<h3 id="问题-2预览功能不工作"><a class="header" href="#问题-2预览功能不工作">问题 2：预览功能不工作</a></h3>
+<pre><code class="language-bash"># 安装预览工具
+sudo apt install bat tree  # Ubuntu
+brew install bat tree      # macOS
+</code></pre>
+<h3 id="问题-3搜索速度慢"><a class="header" href="#问题-3搜索速度慢">问题 3：搜索速度慢</a></h3>
+<pre><code class="language-bash"># 使用更快的工具
+sudo apt install ripgrep fd-find  # Ubuntu
+brew install ripgrep fd           # macOS
+</code></pre>
+<h2 id="实用别名"><a class="header" href="#实用别名">实用别名</a></h2>
+<pre><code class="language-bash"># 快速搜索历史命令
+alias h='history | fzf'
+
+# 快速切换目录
+alias d='cd $(find . -type d | fzf)'
+
+# 快速编辑文件
+alias e='vim $(fzf)'
+
+# 快速查看文件
+alias v='bat $(fzf)'
+
+# 快速搜索并替换
+alias sr='rg --files-with-matches "$1" | fzf | xargs vim -c "%s/$1/$2/g" -c "wq"'
+</code></pre>
+<p>fzf 是一个非常强大的命令行工具，通过模糊查找大大提高了命令行工作效率。花时间学习和配置 fzf，你会发现它值得每一分钟的投入。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="fzf-replace-bash-completion"><a class="header" href="#fzf-replace-bash-completion">FZF Replace Bash Completion</a></h1>
+<h2 id="github-repo"><a class="header" href="#github-repo">Github Repo</a></h2>
+<p><a href="https://github.com/lincheney/fzf-tab-completion">https://github.com/lincheney/fzf-tab-completion</a></p>
+<h2 id="install-script"><a class="header" href="#install-script">Install Script</a></h2>
+<pre><code class="language-bash">mkdir -p ~/.fzf/shell &amp;&amp; \
+wget -O ~/.fzf/shell/fzf-bash-completion.sh \
+    https://raw.githubusercontent.com/lincheney/fzf-tab-completion/refs/heads/master/bash/fzf-bash-completion.sh
+</code></pre>
+<h2 id="modify-bashrc"><a class="header" href="#modify-bashrc">Modify .bashrc</a></h2>
+<pre><code class="language-bash">cat &gt;&gt; ~/.bashrc &lt;&lt; EOF
+# use fzf replace system completion
+source ~/.fzf/shell/fzf-bash-completion.sh
+bind -x '"\t": fzf_bash_completion'
+EOF
+</code></pre>
+<pre><code class="language-bash">source ~/.bashrc
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="fzf-integrate-git"><a class="header" href="#fzf-integrate-git">FZF Integrate Git</a></h1>
+<h2 id="github-repo-1"><a class="header" href="#github-repo-1">Github Repo</a></h2>
+<p><a href="https://github.com/junegunn/fzf-git.sh">https://github.com/junegunn/fzf-git.sh</a></p>
+<h2 id="install"><a class="header" href="#install">Install</a></h2>
+<pre><code class="language-bash">mkdir -p ~/.fzf/shell &amp;&amp; \
+cd ~/.fzf/shell &amp;&amp; \
+wget https://raw.githubusercontent.com/junegunn/fzf-git.sh/refs/heads/main/fzf-git.sh
+</code></pre>
+<h2 id="modify-bashrc-1"><a class="header" href="#modify-bashrc-1">Modify .bashrc</a></h2>
+<pre><code class="language-bash">cat &gt;&gt; ~/.bashrc &lt;&lt; EOF
+# fzf integrade git
+source ~/.fzf/shell/fzf-git.sh
+EOF
+</code></pre>
+<pre><code class="language-bash">source ~/.bashrc
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="zsh强大的-shell-替代方案"><a class="header" href="#zsh强大的-shell-替代方案">ZSH：强大的 Shell 替代方案</a></h1>
 <p>ZSH（Z Shell）是一个功能强大的 Unix shell，可以作为 Bash 的替代品。它提供了丰富的功能和高度可定制性，是开发者和高级用户的理想选择。</p>
 <h2 id="安装-zsh"><a class="header" href="#安装-zsh">安装 ZSH</a></h2>
@@ -1390,7 +1639,7 @@ alias
 # 检查 Bash 中的函数
 declare -f
 </code></pre>
-<h2 id="性能优化-1"><a class="header" href="#性能优化-1">性能优化</a></h2>
+<h2 id="性能优化-2"><a class="header" href="#性能优化-2">性能优化</a></h2>
 <h3 id="1-延迟加载"><a class="header" href="#1-延迟加载">1. 延迟加载</a></h3>
 <p>对于大型插件，使用延迟加载提高启动速度：</p>
 <pre><code class="language-bash"># 在 .zshrc 中
@@ -1889,7 +2138,7 @@ typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(
     prompt_char
 )
 </code></pre>
-<h2 id="性能优化-2"><a class="header" href="#性能优化-2">性能优化</a></h2>
+<h2 id="性能优化-3"><a class="header" href="#性能优化-3">性能优化</a></h2>
 <h3 id="1-禁用不需要的元素"><a class="header" href="#1-禁用不需要的元素">1. 禁用不需要的元素</a></h3>
 <pre><code class="language-bash"># 禁用不使用的元素
 typeset -g POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=()
@@ -1967,7 +2216,7 @@ git -C ${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k pull
 # 清理缓存
 rm -rf ~/.cache/p10k-*
 </code></pre>
-<h2 id="与其他工具集成"><a class="header" href="#与其他工具集成">与其他工具集成</a></h2>
+<h2 id="与其他工具集成-1"><a class="header" href="#与其他工具集成-1">与其他工具集成</a></h2>
 <h3 id="1-与-tmux-集成"><a class="header" href="#1-与-tmux-集成">1. 与 tmux 集成</a></h3>
 <pre><code class="language-bash"># 在 .tmux.conf 中
 set -g default-terminal "screen-256color"
@@ -2120,7 +2369,7 @@ ZSH_AUTOSUGGEST_CASE_SENSITIVE=false
 # 接受建议时是否添加空格（默认：true）
 ZSH_AUTOSUGGEST_ACCEPT_SPACE=true
 </code></pre>
-<h2 id="高级配置-1"><a class="header" href="#高级配置-1">高级配置</a></h2>
+<h2 id="高级配置-2"><a class="header" href="#高级配置-2">高级配置</a></h2>
 <h3 id="1-自定义快捷键"><a class="header" href="#1-自定义快捷键">1. 自定义快捷键</a></h3>
 <pre><code class="language-bash"># 自定义接受建议的快捷键
 bindkey '^ ' autosuggest-accept
@@ -2480,7 +2729,7 @@ zstyle ':autocomplete:*' cache-policy ''
 zstyle ':autocomplete:*' max-matches 100
 zstyle ':autocomplete:*' max-candidates 1000
 </code></pre>
-<h2 id="高级配置-2"><a class="header" href="#高级配置-2">高级配置</a></h2>
+<h2 id="高级配置-3"><a class="header" href="#高级配置-3">高级配置</a></h2>
 <h3 id="1-自定义补全源"><a class="header" href="#1-自定义补全源">1. 自定义补全源</a></h3>
 <pre><code class="language-bash"># 添加自定义补全源
 function _my_custom_completions() {
@@ -2579,7 +2828,7 @@ function _my_command_completion() {
         '*: :_my_custom_completions'
 }
 </code></pre>
-<h2 id="性能优化-3"><a class="header" href="#性能优化-3">性能优化</a></h2>
+<h2 id="性能优化-4"><a class="header" href="#性能优化-4">性能优化</a></h2>
 <h3 id="1-延迟加载-1"><a class="header" href="#1-延迟加载-1">1. 延迟加载</a></h3>
 <pre><code class="language-bash"># 使用 Zinit 延迟加载
 zinit ice wait"1" lucid
@@ -2775,359 +3024,6 @@ done | awk '/real/ {sum += $2} END {print "平均启动时间:", sum/NR "s"}'
     # ...
     fzf-tab
 )
-</code></pre>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="fzf命令行模糊查找工具"><a class="header" href="#fzf命令行模糊查找工具">fzf：命令行模糊查找工具</a></h1>
-<h2 id="官方网站"><a class="header" href="#官方网站">官方网站</a></h2>
-<ul>
-<li><a href="https://github.com/junegunn/fzf">GitHub 仓库</a></li>
-<li><a href="https://junegunn.github.io/fzf/search-syntax/">使用手册</a></li>
-</ul>
-<h2 id="安装-fzf"><a class="header" href="#安装-fzf">安装 fzf</a></h2>
-<h3 id="源码安装推荐"><a class="header" href="#源码安装推荐">源码安装（推荐）</a></h3>
-<pre><code class="language-bash"># 克隆 fzf 仓库
-git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
-
-# 运行安装脚本
-~/.fzf/install
-</code></pre>
-<h3 id="包管理器安装"><a class="header" href="#包管理器安装">包管理器安装</a></h3>
-<pre><code class="language-bash"># Ubuntu/Debian
-sudo apt install fzf
-
-# Arch Linux
-sudo pacman -S fzf
-
-# macOS (Homebrew)
-brew install fzf
-
-# 安装后需要运行
-$(brew --prefix)/opt/fzf/install
-</code></pre>
-<h2 id="配置-bashrc"><a class="header" href="#配置-bashrc">配置 .bashrc</a></h2>
-<h3 id="基础示例切换-git-分支"><a class="header" href="#基础示例切换-git-分支">基础示例：切换 Git 分支</a></h3>
-<pre><code class="language-bash"># 使用 fzf 选择并切换 Git 分支
-alias gcb="git branch | fzf --preview 'git show --color=always {-1}' \
-                 --bind 'enter:become(git checkout {-1})' \
-                 --height 60% --layout reverse"
-</code></pre>
-<h3 id="初始化-fzf-环境"><a class="header" href="#初始化-fzf-环境">初始化 fzf 环境</a></h3>
-<pre><code class="language-bash"># fzf 初始化
-eval "$(~/.fzf/bin/fzf --bash)"
-[ -f ~/.fzf.bash ] &amp;&amp; source ~/.fzf.bash
-</code></pre>
-<h2 id="默认快捷键"><a class="header" href="#默认快捷键">默认快捷键</a></h2>
-<p>fzf 内置了以下默认快捷键：</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>快捷键</th><th>功能</th></tr>
-</thead>
-<tbody>
-<tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>搜索命令历史</td></tr>
-<tr><td><kbd>Ctrl</kbd>+<kbd>T</kbd></td><td>搜索文件和目录</td></tr>
-<tr><td><kbd>Alt</kbd>+<kbd>C</kbd></td><td>切换目录</td></tr>
-</tbody>
-</table>
-</div>
-<p>你可以自定义这些功能：</p>
-<h2 id="高级配置-3"><a class="header" href="#高级配置-3">高级配置</a></h2>
-<h3 id="1-命令历史搜索优化"><a class="header" href="#1-命令历史搜索优化">1. 命令历史搜索优化</a></h3>
-<pre><code class="language-bash"># 使用 Ctrl-Y 复制命令到剪贴板
-export FZF_CTRL_R_OPTS="
-  --bind 'ctrl-y:execute-silent(echo -n {2..} | pbcopy)+abort'
-  --color header:italic
-  --header '按 Ctrl-Y 复制命令到剪贴板'
-  --height 80% --layout reverse"
-</code></pre>
-<h3 id="2-文件搜索优化"><a class="header" href="#2-文件搜索优化">2. 文件搜索优化</a></h3>
-<pre><code class="language-bash"># 使用 bat 预览文件内容
-export FZF_CTRL_T_OPTS="
-  --walker-skip .git,node_modules,target
-  --preview 'batcat -n --color=always {}'
-  --bind 'ctrl-/:change-preview-window(down|hidden|)'
-  --height 80% --layout reverse"
-</code></pre>
-<h3 id="3-目录切换优化"><a class="header" href="#3-目录切换优化">3. 目录切换优化</a></h3>
-<pre><code class="language-bash"># 使用 tree 预览目录结构
-export FZF_ALT_C_OPTS="
-  --walker-skip .git,node_modules,target
-  --preview 'tree -C {}'
-  --height 80% --layout reverse"
-</code></pre>
-<h3 id="4-高级搜索函数ripgrep---fzf---vim"><a class="header" href="#4-高级搜索函数ripgrep---fzf---vim">4. 高级搜索函数：ripgrep -&gt; fzf -&gt; vim</a></h3>
-<pre><code class="language-bash"># 安装依赖：sudo apt install -y ripgrep bat
-rfv() (
-  RELOAD='reload:rg --column --color=always --smart-case {q} || :'
-  OPENER='if [[ $FZF_SELECT_COUNT -eq 0 ]]; then
-            vim {1} +{2}     # 无选择：在 Vim 中打开当前行
-          else
-            vim +cw -q {+f}  # 有选择：为选中项创建 quickfix 列表
-          fi'
-  fzf --disabled --ansi --multi \
-      --bind "start:$RELOAD" --bind "change:$RELOAD" \
-      --bind "enter:become:$OPENER" \
-      --bind "ctrl-o:execute:$OPENER" \
-      --bind 'alt-a:select-all,alt-d:deselect-all,ctrl-/:toggle-preview' \
-      --delimiter : \
-      --preview 'batcat --style=full --color=always --highlight-line {2} {1}' \
-      --preview-window '~4,+{2}+4/3,&lt;80(up)' \
-      --query "$*"
-)
-</code></pre>
-<blockquote>
-<p><strong>提示</strong>：在 fzf 界面中，按 <kbd>Esc</kbd> 键可以退出。</p>
-</blockquote>
-<h2 id="常用功能"><a class="header" href="#常用功能">常用功能</a></h2>
-<h3 id="1-搜索文件内容"><a class="header" href="#1-搜索文件内容">1. 搜索文件内容</a></h3>
-<pre><code class="language-bash"># 在当前目录递归搜索包含 "keyword" 的文件
-rg --color=always -n "keyword" | fzf
-
-# 使用预览功能
-rg --color=always -n "keyword" | fzf --preview 'batcat --color=always --highlight-line {2} {1}'
-</code></pre>
-<h3 id="2-进程管理"><a class="header" href="#2-进程管理">2. 进程管理</a></h3>
-<pre><code class="language-bash"># 搜索并管理进程
-ps aux | fzf
-
-# 杀死选中的进程
-ps aux | fzf --multi | awk '{print $2}' | xargs kill -9
-</code></pre>
-<h3 id="3-git-操作"><a class="header" href="#3-git-操作">3. Git 操作</a></h3>
-<pre><code class="language-bash"># 查看 Git 提交历史
-git log --oneline --graph --color=always | fzf
-
-# 选择并查看特定提交
-git log --oneline --graph --color=always | fzf --preview 'git show --color=always {1}'
-</code></pre>
-<h3 id="4-ssh-主机连接"><a class="header" href="#4-ssh-主机连接">4. SSH 主机连接</a></h3>
-<pre><code class="language-bash"># 从 SSH 配置中选择主机
-grep "^Host" ~/.ssh/config | cut -d' ' -f2 | fzf --preview 'ssh {} "hostname &amp;&amp; whoami"'
-</code></pre>
-<h2 id="配置技巧"><a class="header" href="#配置技巧">配置技巧</a></h2>
-<h3 id="1-主题定制"><a class="header" href="#1-主题定制">1. 主题定制</a></h3>
-<pre><code class="language-bash"># 使用 solarized 主题
-export FZF_DEFAULT_OPTS="--color=bg+:#073642,bg:#002b36,spinner:#719e07,hl:#586e75 \
---color=fg:#839496,header:#586e75,info:#cb4b16,pointer:#719e07 \
---color=marker:#719e07,fg+:#839496,prompt:#719e07,hl+:#719e07"
-</code></pre>
-<h3 id="2-布局设置"><a class="header" href="#2-布局设置">2. 布局设置</a></h3>
-<pre><code class="language-bash"># 设置默认布局
-export FZF_DEFAULT_OPTS="--height 40% --layout=reverse --border"
-</code></pre>
-<h3 id="3-搜索命令"><a class="header" href="#3-搜索命令">3. 搜索命令</a></h3>
-<pre><code class="language-bash"># 使用 fd 替代 find（更快）
-export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
-</code></pre>
-<h2 id="与其他工具集成-1"><a class="header" href="#与其他工具集成-1">与其他工具集成</a></h2>
-<h3 id="1-与-vim-集成"><a class="header" href="#1-与-vim-集成">1. 与 Vim 集成</a></h3>
-<pre><code class="language-vim">" 安装 fzf.vim 插件
-Plug 'junegunn/fzf', { 'do': { -&gt; fzf#install() } }
-Plug 'junegunn/fzf.vim'
-
-" 快捷键映射
-nnoremap &lt;C-p&gt; :Files&lt;CR&gt;
-nnoremap &lt;C-g&gt; :Rg&lt;CR&gt;
-nnoremap &lt;C-b&gt; :Buffers&lt;CR&gt;
-</code></pre>
-<h3 id="2-与-zsh-集成"><a class="header" href="#2-与-zsh-集成">2. 与 Zsh 集成</a></h3>
-<pre><code class="language-bash"># 在 .zshrc 中添加
-[ -f ~/.fzf.zsh ] &amp;&amp; source ~/.fzf.zsh
-</code></pre>
-<h3 id="3-与-tmux-集成"><a class="header" href="#3-与-tmux-集成">3. 与 Tmux 集成</a></h3>
-<pre><code class="language-bash"># 在 tmux 中使用 fzf
-tmux list-sessions | fzf | cut -d: -f1 | xargs tmux switch-client -t
-</code></pre>
-<h2 id="性能优化-4"><a class="header" href="#性能优化-4">性能优化</a></h2>
-<h3 id="1-使用更快的查找工具"><a class="header" href="#1-使用更快的查找工具">1. 使用更快的查找工具</a></h3>
-<pre><code class="language-bash"># 安装 fd (替代 find)
-sudo apt install fd-find  # Ubuntu
-brew install fd           # macOS
-
-# 配置 fzf 使用 fd
-export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
-export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-</code></pre>
-<h3 id="2-缓存结果"><a class="header" href="#2-缓存结果">2. 缓存结果</a></h3>
-<pre><code class="language-bash"># 对于大型目录，可以使用缓存
-export FZF_DEFAULT_COMMAND='find . -type f 2&gt;/dev/null | head -10000'
-</code></pre>
-<h3 id="3-限制搜索范围"><a class="header" href="#3-限制搜索范围">3. 限制搜索范围</a></h3>
-<pre><code class="language-bash"># 忽略特定目录
-export FZF_DEFAULT_COMMAND='find . -type f -not -path "*/node_modules/*" -not -path "*/.git/*"'
-</code></pre>
-<h2 id="常见问题-1"><a class="header" href="#常见问题-1">常见问题</a></h2>
-<h3 id="问题-1安装后快捷键不生效"><a class="header" href="#问题-1安装后快捷键不生效">问题 1：安装后快捷键不生效</a></h3>
-<pre><code class="language-bash"># 重新加载 shell 配置
-source ~/.bashrc
-# 或
-source ~/.zshrc
-</code></pre>
-<h3 id="问题-2预览功能不工作"><a class="header" href="#问题-2预览功能不工作">问题 2：预览功能不工作</a></h3>
-<pre><code class="language-bash"># 安装预览工具
-sudo apt install bat tree  # Ubuntu
-brew install bat tree      # macOS
-</code></pre>
-<h3 id="问题-3搜索速度慢"><a class="header" href="#问题-3搜索速度慢">问题 3：搜索速度慢</a></h3>
-<pre><code class="language-bash"># 使用更快的工具
-sudo apt install ripgrep fd-find  # Ubuntu
-brew install ripgrep fd           # macOS
-</code></pre>
-<h2 id="实用别名"><a class="header" href="#实用别名">实用别名</a></h2>
-<pre><code class="language-bash"># 快速搜索历史命令
-alias h='history | fzf'
-
-# 快速切换目录
-alias d='cd $(find . -type d | fzf)'
-
-# 快速编辑文件
-alias e='vim $(fzf)'
-
-# 快速查看文件
-alias v='bat $(fzf)'
-
-# 快速搜索并替换
-alias sr='rg --files-with-matches "$1" | fzf | xargs vim -c "%s/$1/$2/g" -c "wq"'
-</code></pre>
-<p>fzf 是一个非常强大的命令行工具，通过模糊查找大大提高了命令行工作效率。花时间学习和配置 fzf，你会发现它值得每一分钟的投入。</p>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="fzf-replace-bash-completion"><a class="header" href="#fzf-replace-bash-completion">FZF Replace Bash Completion</a></h1>
-<h2 id="github-repo"><a class="header" href="#github-repo">Github Repo</a></h2>
-<p><a href="https://github.com/lincheney/fzf-tab-completion">https://github.com/lincheney/fzf-tab-completion</a></p>
-<h2 id="install-script"><a class="header" href="#install-script">Install Script</a></h2>
-<pre><code class="language-bash">mkdir -p ~/.fzf/shell &amp;&amp; \
-wget -O ~/.fzf/shell/fzf-bash-completion.sh \
-    https://raw.githubusercontent.com/lincheney/fzf-tab-completion/refs/heads/master/bash/fzf-bash-completion.sh
-</code></pre>
-<h2 id="modify-bashrc"><a class="header" href="#modify-bashrc">Modify .bashrc</a></h2>
-<pre><code class="language-bash">cat &gt;&gt; ~/.bashrc &lt;&lt; EOF
-# use fzf replace system completion
-source ~/.fzf/shell/fzf-bash-completion.sh
-bind -x '"\t": fzf_bash_completion'
-EOF
-</code></pre>
-<pre><code class="language-bash">source ~/.bashrc
-</code></pre>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="fzf-integrate-git"><a class="header" href="#fzf-integrate-git">FZF Integrate Git</a></h1>
-<h2 id="github-repo-1"><a class="header" href="#github-repo-1">Github Repo</a></h2>
-<p><a href="https://github.com/junegunn/fzf-git.sh">https://github.com/junegunn/fzf-git.sh</a></p>
-<h2 id="install"><a class="header" href="#install">Install</a></h2>
-<pre><code class="language-bash">mkdir -p ~/.fzf/shell &amp;&amp; \
-cd ~/.fzf/shell &amp;&amp; \
-wget https://raw.githubusercontent.com/junegunn/fzf-git.sh/refs/heads/main/fzf-git.sh
-</code></pre>
-<h2 id="modify-bashrc-1"><a class="header" href="#modify-bashrc-1">Modify .bashrc</a></h2>
-<pre><code class="language-bash">cat &gt;&gt; ~/.bashrc &lt;&lt; EOF
-# fzf integrade git
-source ~/.fzf/shell/fzf-git.sh
-EOF
-</code></pre>
-<pre><code class="language-bash">source ~/.bashrc
-</code></pre>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="podman"><a href="#podman" class="header">Podman</a></h1>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="podman-初始化"><a class="header" href="#podman-初始化">Podman 初始化</a></h1>
-<h2 id="设置-podman-短前缀拉取和镜像加速"><a class="header" href="#设置-podman-短前缀拉取和镜像加速">设置 podman 短前缀拉取和镜像加速</a></h2>
-<pre><code class="language-bash">vim ~/.config/containers/registries.conf
-</code></pre>
-<pre><code class="language-ini"># --- 短前缀：未写 registry 时按顺序搜索这些仓库 ---
-# 只保留 docker.io，这样 `podman pull nginx` 等价于 docker.io/library/nginx
-# 且只有一个搜索项时 podman 不会交互式询问。
-unqualified-search-registries = ["docker.io"]
-
-# --- 镜像加速：docker.io 走镜像站，失败后自动回退官方源 ---
-[[registry]]
-prefix = "docker.io"
-location = "docker.io"
-
-[[registry.mirror]]
-location = "docker.xuanyuan.me"
-
-[[registry.mirror]]
-location = "docker.1ms.run"
-
-[[registry.mirror]]
-location = "docker.m.daocloud.io"
-
-[[registry]]
-prefix = "ghcr.io"
-location = "ghcr.io"
-
-[[registry.mirror]]
-location = "ghcr.m.daocloud.io"
-</code></pre>
-<h2 id="设置-podman-禁用宿主机代理"><a class="header" href="#设置-podman-禁用宿主机代理">设置 podman 禁用宿主机代理</a></h2>
-<pre><code class="language-bash">vim ~/.config/containers/containers.conf
-</code></pre>
-<pre><code class="language-ini">[containers]
-# 禁用自动继承宿主机代理变量（关键）
-http_proxy = false
-https_proxy = false
-HTTP_PROXY = false
-HTTPS_PROXY = false
-</code></pre>
-<h2 id="设置-podman-存储"><a class="header" href="#设置-podman-存储">设置 podman 存储</a></h2>
-<pre><code class="language-bash">vim ~/.config/containers/storage.conf
-</code></pre>
-<pre><code class="language-ini">[storage]
-driver = "overlay"
-</code></pre>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="podman-uid--gid"><a class="header" href="#podman-uid--gid">Podman uid &amp; gid</a></h1>
-<p>Podman 会把宿主机中的普通用户映射为 Podman 容器中的用户，映射的规则写在 <code>/etc/subuid</code> 和 <code>/etc/subgid</code> 中。</p>
-<pre><code class="language-bash">❯ id knight
-uid=1000(knight) gid=1000(knight)
-
-❯ grep knight /etc/subuid /etc/subgid
-/etc/subuid:knight:100000:65536
-/etc/subgid:knight:100000:65536
-</code></pre>
-<p>Podman 默认会把当前使用 podman 的这个用户映射为容器内的 root 用户。
-在这个例子中会把 knight 用户映射为容器中的 root 用户，用 uid 映射就是宿主机的 1000 映射为容器的 0。容器内从 UID=1 的用户开始就开始落在了宿主机的“虚拟映射范围”，落在 100000-165535 范围内的都归 knight 用户所管控，<strong>但是不是映射为 knight 用户</strong>，可以使用 <code>podman top {container_name} user huser</code> 查看这个容器的映射信息，HUSER（HostUser） 一列应该是 1000，即对应宿主机的 knight。</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th style="text-align: center">宿主机 uid</th><th style="text-align: center">容器 uid</th></tr>
-</thead>
-<tbody>
-<tr><td style="text-align: center">1000</td><td style="text-align: center">0</td></tr>
-<tr><td style="text-align: center">100000</td><td style="text-align: center">1</td></tr>
-<tr><td style="text-align: center">165535</td><td style="text-align: center">65536</td></tr>
-</tbody>
-</table>
-</div>
-<h2 id="挂在路径遇到权限问题怎么处理"><a class="header" href="#挂在路径遇到权限问题怎么处理">挂在路径遇到权限问题怎么处理</a></h2>
-<h3 id="修改主机上挂载路径属主与属组"><a class="header" href="#修改主机上挂载路径属主与属组">修改主机上挂载路径属主与属组</a></h3>
-<pre><code class="language-bash"># prom/prometheus:v3.16.0 镜像使用的是 65534 的 UID，可以这样改
-podman unshare chown -R 65534:65534 ./prometheus
-</code></pre>
-<h3 id="强行将容器内的用户映射为当前宿主机的用户"><a class="header" href="#强行将容器内的用户映射为当前宿主机的用户">强行将容器内的用户映射为当前宿主机的用户</a></h3>
-<p>如果镜像内部预设了特定的非 root 用户（例如 UID 1000），而你宿主机用户的 UID 是 1000 或者不是 1000，都可以使用 keep-id:uid=…,gid=… 语法，将宿主机 UID 强制映射为容器内的指定 UID。</p>
-<pre><code class="language-bash">podman run -d --name my-app \
-  --userns=keep-id:uid=65534,gid=65534 \
-  -v $(pwd)/data:/app/data:Z \
-  prom/prometheus:v3.16.0
-</code></pre>
-<blockquote>
-<p>keep-id 的含义是保持当前宿主机中使用的用户的 UID 不变，强制用宿主机的用户身份代替容器内 65534 用户的身份。</p>
-</blockquote>
-<p>在 podman compose 中可以这样写：</p>
-<pre><code class="language-bash">services:
-  prometheus:
-    image: prom/prometheus:v3.16.0
-    container_name: prometheus
-    # 镜像内以 nobody(65534) 运行；rootless podman 下把宿主 uid(1000) 映射成容器内 65534，
-    # 这样命名卷（宿主持有 1000:1000）对容器进程可写，宿主侧文件也不会变成难以管理的 subuid
-    userns_mode: "keep-id:uid=65534,gid=65534"
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
-      - prometheus_data:/prometheus
-    network_mode: host
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="cicd持续集成与持续部署"><a class="header" href="#cicd持续集成与持续部署">CI/CD：持续集成与持续部署</a></h1>
@@ -3761,307 +3657,112 @@ notify-slack:
 }
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="monitoring"><a class="header" href="#monitoring">Monitoring</a></h1>
+<h1 id="podman"><a href="#podman" class="header">Podman</a></h1>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="关于监控报警链路的最佳实践"><a class="header" href="#关于监控报警链路的最佳实践">关于监控、报警链路的最佳实践</a></h1>
-<h2 id="准备好需要的配置文件"><a class="header" href="#准备好需要的配置文件">准备好需要的配置文件</a></h2>
+<h1 id="podman-初始化"><a class="header" href="#podman-初始化">Podman 初始化</a></h1>
+<h2 id="设置-podman-短前缀拉取和镜像加速"><a class="header" href="#设置-podman-短前缀拉取和镜像加速">设置 podman 短前缀拉取和镜像加速</a></h2>
+<pre><code class="language-bash">vim ~/.config/containers/registries.conf
+</code></pre>
+<pre><code class="language-ini"># --- 短前缀：未写 registry 时按顺序搜索这些仓库 ---
+# 只保留 docker.io，这样 `podman pull nginx` 等价于 docker.io/library/nginx
+# 且只有一个搜索项时 podman 不会交互式询问。
+unqualified-search-registries = ["docker.io"]
+
+# --- 镜像加速：docker.io 走镜像站，失败后自动回退官方源 ---
+[[registry]]
+prefix = "docker.io"
+location = "docker.io"
+
+[[registry.mirror]]
+location = "docker.xuanyuan.me"
+
+[[registry.mirror]]
+location = "docker.1ms.run"
+
+[[registry.mirror]]
+location = "docker.m.daocloud.io"
+
+[[registry]]
+prefix = "ghcr.io"
+location = "ghcr.io"
+
+[[registry.mirror]]
+location = "ghcr.m.daocloud.io"
+</code></pre>
+<h2 id="设置-podman-禁用宿主机代理"><a class="header" href="#设置-podman-禁用宿主机代理">设置 podman 禁用宿主机代理</a></h2>
+<pre><code class="language-bash">vim ~/.config/containers/containers.conf
+</code></pre>
+<pre><code class="language-ini">[containers]
+# 禁用自动继承宿主机代理变量（关键）
+http_proxy = false
+https_proxy = false
+HTTP_PROXY = false
+HTTPS_PROXY = false
+</code></pre>
+<h2 id="设置-podman-存储"><a class="header" href="#设置-podman-存储">设置 podman 存储</a></h2>
+<pre><code class="language-bash">vim ~/.config/containers/storage.conf
+</code></pre>
+<pre><code class="language-ini">[storage]
+driver = "overlay"
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="podman-proxy"><a class="header" href="#podman-proxy">Podman Proxy</a></h1>
+<p><a href="#podman-容器代理配置指南">在另一篇文章中</a> 写了如何设置“禁止 podman 自动继承宿主机的代理环境变量”。</p>
+<p>在某些容器中必须使用宿主机的代理设置，可以在 compose 文件中这样添加：</p>
+<pre><code class="language-bash">services:
+  nginx:
+    # ...
+    environment:
+      - HTTP_PROXY=http://host.containers.internal:7890
+      - HTTPS_PROXY=http://host.containers.internal:7890
+      - http_proxy=http://host.containers.internal:7890
+      - https_proxy=http://host.containers.internal:7890
+      - ALL_PROXY=http://host.containers.internal:7890
+      - all_proxy=http://host.containers.internal:7890
+      - NO_PROXY=host.containers.internal,localhost
+      - no_proxy=host.containers.internal,localhost
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="podman-uid--gid"><a class="header" href="#podman-uid--gid">Podman uid &amp; gid</a></h1>
+<p>Podman 会把宿主机中的普通用户映射为 Podman 容器中的用户，映射的规则写在 <code>/etc/subuid</code> 和 <code>/etc/subgid</code> 中。</p>
+<pre><code class="language-bash">❯ id knight
+uid=1000(knight) gid=1000(knight)
+
+❯ grep knight /etc/subuid /etc/subgid
+/etc/subuid:knight:100000:65536
+/etc/subgid:knight:100000:65536
+</code></pre>
+<p>Podman 默认会把当前使用 podman 的这个用户映射为容器内的 root 用户。
+在这个例子中会把 knight 用户映射为容器中的 root 用户，用 uid 映射就是宿主机的 1000 映射为容器的 0。容器内从 UID=1 的用户开始就开始落在了宿主机的“虚拟映射范围”，落在 100000-165535 范围内的都归 knight 用户所管控，<strong>但是不是映射为 knight 用户</strong>，可以使用 <code>podman top {container_name} user huser</code> 查看这个容器的映射信息，HUSER（HostUser） 一列应该是 1000，即对应宿主机的 knight。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: center">宿主机 uid</th><th style="text-align: center">容器 uid</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: center">1000</td><td style="text-align: center">0</td></tr>
+<tr><td style="text-align: center">100000</td><td style="text-align: center">1</td></tr>
+<tr><td style="text-align: center">165535</td><td style="text-align: center">65536</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="挂在路径遇到权限问题怎么处理"><a class="header" href="#挂在路径遇到权限问题怎么处理">挂在路径遇到权限问题怎么处理</a></h2>
+<h3 id="修改主机上挂载路径属主与属组"><a class="header" href="#修改主机上挂载路径属主与属组">修改主机上挂载路径属主与属组</a></h3>
+<pre><code class="language-bash"># prom/prometheus:v3.16.0 镜像使用的是 65534 的 UID，可以这样改
+podman unshare chown -R 65534:65534 ./prometheus
+</code></pre>
+<h3 id="强行将容器内的用户映射为当前宿主机的用户"><a class="header" href="#强行将容器内的用户映射为当前宿主机的用户">强行将容器内的用户映射为当前宿主机的用户</a></h3>
+<p>如果镜像内部预设了特定的非 root 用户（例如 UID 1000），而你宿主机用户的 UID 是 1000 或者不是 1000，都可以使用 keep-id:uid=…,gid=… 语法，将宿主机 UID 强制映射为容器内的指定 UID。</p>
+<pre><code class="language-bash">podman run -d --name my-app \
+  --userns=keep-id:uid=65534,gid=65534 \
+  -v $(pwd)/data:/app/data:Z \
+  prom/prometheus:v3.16.0
+</code></pre>
 <blockquote>
-<p>下面所有的配置文件和 webhook 已经整理到了 <code>https://gitee.com/nustarain/monitoring.git</code> 仓库中，可以直接克隆使用。</p>
+<p>keep-id 的含义是保持当前宿主机中使用的用户的 UID 不变，强制用宿主机的用户身份代替容器内 65534 用户的身份。</p>
 </blockquote>
-<pre><code class="language-bash">mkdir ~/monitoring &amp;&amp; cd ~/monitoring
-mkdir {alertmanager,grafana,prometheus}
-touch alertmanager/alertmanager.yml
-touch prometheus/{alert_rules.yml,prometheus.yml}
-touch docker-compose.yml
-</code></pre>
-<p>写这篇文章时我的宿主机的 IP 是 192.168.53.102，prometheus.yml 配置中改成当前你自己的主机地址。</p>
-<pre><code class="language-bash"># prometheus.yml
-global:
-  scrape_interval: 15s
-  evaluation_interval: 15s
-
-alerting:
-  alertmanagers:
-    - static_configs:
-        - targets: ['192.168.53.102:9093']
-
-rule_files:
-  - /etc/prometheus/alert_rules.yml
-
-scrape_configs:
-  - job_name: 'prometheus'
-    static_configs:
-      - targets: ['192.168.53.102:9090']
-
-  - job_name: 'node_exporter'
-    static_configs:
-      - targets: ['192.168.53.102:9100']
-</code></pre>
-<p>这里只写 3 个示例告警规则做演示。</p>
-<pre><code class="language-bash"># alert_rules.yml
-groups:
-  - name: basic-alerts
-    rules:
-      # 1) 实例宕机：抓取目标掉线，立即触发
-      - alert: InstanceDown
-        expr: up == 0
-        for: 1m
-        labels:
-          severity: critical
-        annotations:
-          summary: "实例 {{ $labels.instance }} 已掉线"
-          description: "{{ $labels.job }} 的 {{ $labels.instance }} 超过 1 分钟无法抓取。"
-
-      # 2) CPU 使用率过高：非 idle 占比连续 2 分钟 &gt; 85%
-      - alert: HighCPU
-        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) &gt; 85
-        for: 2m
-        labels:
-          severity: warning
-        annotations:
-          summary: "实例 {{ $labels.instance }} CPU 使用率过高"
-          description: "当前 CPU 使用率 {{ printf \"%.1f\" $value }}%，超过 85%。"
-
-      # 3) 内存使用率过高
-      - alert: HighMemory
-        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 &gt; 90
-        for: 2m
-        labels:
-          severity: warning
-        annotations:
-          summary: "实例 {{ $labels.instance }} 内存使用率过高"
-          description: "当前内存使用率 {{ printf \"%.1f\" $value }}%，超过 90%。"
-</code></pre>
-<p>这里同样要修改 IP，这里配置了 alertmanager 发送告警信息的渠道，使用 webhook 的方式。</p>
-<pre><code class="language-bash"># altermanager.yml
-route:
-  group_by: ['alertname']
-  group_wait: 30s
-  group_interval: 5m
-  repeat_interval: 1h
-  receiver: 'web.hook'
-receivers:
-  - name: 'web.hook'
-    webhook_configs:
-      - url: 'http://192.168.53.102:5000/webhook'
-        send_resolved: true
-inhibit_rules:
-  - source_matchers: [severity="critical"]
-    target_matchers: [severity="warning"]
-    equal: [alertname, dev, instance]
-</code></pre>
-<p>webhook 只是 python 启动起来的 http 的接口，也可以使用其他的语言替代。</p>
-<pre><code class="language-bash"># alertmanager_webhook.py
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Alertmanager Webhook 接收端（Python + Flask）
-
-用途：
-    作为 Alertmanager 的 webhook_configs 接收端，先跑通
-    "Prometheus -&gt; Alertmanager -&gt; Webhook" 这条告警链路。
-
-启动：
-    pip install -r requirements.txt
-    python alertmanager_webhook.py
-
-可选环境变量：
-    WEBHOOK_PORT      监听端口，默认 5000
-    WEBHOOK_TOKEN     简单鉴权 token（配合 Alertmanager 的 Authorization 头）
-    MAX_HISTORY       内存保留的告警条数，默认 100
-    LOG_FILE          同时写入的日志文件路径，默认不写文件
-
-接口：
-    GET  /          服务说明
-    GET  /health    健康检查
-    GET  /alerts    查看最近收到的告警
-    POST /webhook   接收 Alertmanager 推送
-"""
-
-import logging
-import os
-from collections import deque
-from datetime import datetime
-from threading import Lock
-
-from flask import Flask, jsonify, request
-
-# ---------------------------------------------------------------------------
-# 配置
-# ---------------------------------------------------------------------------
-WEBHOOK_PORT = int(os.getenv("WEBHOOK_PORT", "5000"))
-WEBHOOK_TOKEN = os.getenv("WEBHOOK_TOKEN", "").strip()
-MAX_HISTORY = int(os.getenv("MAX_HISTORY", "100"))
-LOG_FILE = os.getenv("LOG_FILE", "").strip()
-
-# ---------------------------------------------------------------------------
-# 日志
-# ---------------------------------------------------------------------------
-LOG_FORMAT = "%(asctime)s [%(levelname)s] %(message)s"
-logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
-logger = logging.getLogger("alertmanager-webhook")
-
-if LOG_FILE:
-    file_handler = logging.FileHandler(LOG_FILE, encoding="utf-8")
-    file_handler.setFormatter(logging.Formatter(LOG_FORMAT))
-    logger.addHandler(file_handler)
-
-app = Flask(__name__)
-
-# 内存中保存最近的告警，进程重启即清空
-_alert_history = deque(maxlen=MAX_HISTORY)
-_history_lock = Lock()
-
-
-# ---------------------------------------------------------------------------
-# 工具函数
-# ---------------------------------------------------------------------------
-def rfc3339_to_local(value: str) -&gt; str:
-    """把 Alertmanager 的 RFC3339 时间字符串转成可读的本地时间。"""
-    if not value or value.startswith("0001-01-01"):
-        return "-"
-    try:
-        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return dt.astimezone().strftime("%Y-%m-%d %H:%M:%S")
-    except (ValueError, TypeError):
-        return value
-
-
-def render_alert_message(alert: dict) -&gt; str:
-    """把单条告警渲染成可读文本。以后要转发微信/钉钉/邮件，改这里即可。"""
-    labels = alert.get("labels", {})
-    annotations = alert.get("annotations", {})
-    status = alert.get("status", "unknown")
-
-    status_icon = "[FIRING]" if status == "firing" else "[RESOLVED]"
-    lines = [
-        f"{status_icon} {labels.get('alertname', '&lt;未命名告警&gt;')}",
-        f"  级别     : {labels.get('severity', labels.get('level', '默认'))}",
-        f"  实例     : {labels.get('instance', labels.get('job', '-'))}",
-        f"  开始时间 : {rfc3339_to_local(alert.get('startsAt', ''))}",
-        f"  结束时间 : {rfc3339_to_local(alert.get('endsAt', ''))}",
-    ]
-    for key in ("summary", "description", "message"):
-        if annotations.get(key):
-            lines.append(f"  {key:9s}: {annotations[key]}")
-
-    extra = {
-        k: v
-        for k, v in labels.items()
-        if k not in ("alertname", "severity", "level", "instance", "job")
-    }
-    if extra:
-        lines.append(f"  其他标签 : {extra}")
-    lines.append(f"  指纹     : {alert.get('fingerprint', '-')}")
-    return "\n".join(lines)
-
-
-def verify_token() -&gt; bool:
-    """如果设置了 WEBHOOK_TOKEN，就校验 Authorization 头。"""
-    if not WEBHOOK_TOKEN:
-        return True
-    auth = request.headers.get("Authorization", "")
-    if auth == WEBHOOK_TOKEN or auth == f"Bearer {WEBHOOK_TOKEN}":
-        return True
-    return auth.startswith("Basic ") and WEBHOOK_TOKEN in auth
-
-
-# ---------------------------------------------------------------------------
-# 路由
-# ---------------------------------------------------------------------------
-@app.route("/")
-def index():
-    return jsonify({
-        "service": "alertmanager-webhook",
-        "auth_enabled": bool(WEBHOOK_TOKEN),
-        "endpoints": {
-            "POST /webhook": "接收 Alertmanager 告警",
-            "GET /health": "健康检查",
-            "GET /alerts": "查看最近收到的告警",
-        },
-    })
-
-
-@app.route("/health")
-def health():
-    return jsonify({
-        "status": "ok",
-        "time": datetime.now().isoformat(timespec="seconds"),
-    })
-
-
-@app.route("/alerts")
-def alerts():
-    with _history_lock:
-        data = list(_alert_history)
-    return jsonify({"count": len(data), "alerts": data})
-
-
-@app.route("/webhook", methods=["POST"])
-def webhook():
-    if not verify_token():
-        logger.warning("鉴权失败，拒绝请求，remote=%s", request.remote_addr)
-        return jsonify({"error": "unauthorized"}), 401
-
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        logger.warning("收到非法 payload: %r", request.data[:200])
-        return jsonify({"error": "invalid JSON payload"}), 400
-
-    status = payload.get("status", "unknown")
-    receiver = payload.get("receiver", "-")
-    group_key = payload.get("groupKey", "-")
-    alerts_list = payload.get("alerts", [])
-
-    logger.info(
-        "收到告警通知: status=%s receiver=%s alerts=%d groupKey=%s",
-        status, receiver, len(alerts_list), group_key,
-    )
-
-    for alert in alerts_list:
-        message = render_alert_message(alert)
-        logger.info("\n%s", message)
-
-        record = {
-            "receivedAt": datetime.now().isoformat(timespec="seconds"),
-            "status": status,
-            "receiver": receiver,
-            "groupKey": group_key,
-            "alert": alert,
-            "message": message,
-        }
-        with _history_lock:
-            _alert_history.append(record)
-
-        # 在这里接入你自己的通知渠道，例如：
-        # send_to_dingtalk(message)
-        # send_to_wecom(message)
-        # send_email(message)
-
-    return jsonify({"status": "ok", "received": len(alerts_list)}), 200
-
-
-if __name__ == "__main__":
-    logger.info("Alertmanager Webhook 启动，监听 0.0.0.0:%d", WEBHOOK_PORT)
-    app.run(host="0.0.0.0", port=WEBHOOK_PORT, debug=False)
-</code></pre>
-<h2 id="启动所有的服务"><a class="header" href="#启动所有的服务">启动所有的服务</a></h2>
-<p>我是使用 podman 来启动的 node_exporter、 prometheus、 grafana 和 alertmanager。</p>
-<pre><code class="language-bash"># docker-compose.yml
-services:
-  node_exporter:
-    image: quay.io/prometheus/node-exporter:v1.13.1
-    container_name: node_exporter
-    command:
-      - '--path.rootfs=/host'
-    network_mode: host
-    pid: host
-    restart: unless-stopped
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
-      - '/:/host:ro,rslave'
-
+<p>在 podman compose 中可以这样写：</p>
+<pre><code class="language-bash">services:
   prometheus:
     image: prom/prometheus:v3.16.0
     container_name: prometheus
@@ -4075,62 +3776,6 @@ services:
       - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
       - prometheus_data:/prometheus
     network_mode: host
-
-  grafana:
-    image: grafana/grafana-enterprise:13.3.2
-    container_name: grafana
-    # 镜像内以 grafana(472):root(0) 运行，同理映射宿主 uid -&gt; 472、宿主 gid -&gt; 0
-    userns_mode: "keep-id:uid=472,gid=0"
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
-      - ./grafana/data:/var/lib/grafana
-    network_mode: host
-
-  alertmanager:
-    image: quay.io/prometheus/alertmanager:v0.35.1
-    container_name: alertmanager
-    userns_mode: "keep-id:uid=65534,gid=65534"
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
-      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
-    network_mode: host
-    
-volumes:
-  prometheus_data:
-</code></pre>
-<pre><code class="language-bash">podman compose up -d
-</code></pre>
-<p>各个服务监听的端口：</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th style="text-align: center">node_exporter</th><th style="text-align: center">prometheus</th><th style="text-align: center">grafana</th><th style="text-align: center">altermanager</th></tr>
-</thead>
-<tbody>
-<tr><td style="text-align: center">9100</td><td style="text-align: center">9090</td><td style="text-align: center">3000</td><td style="text-align: center">9093</td></tr>
-</tbody>
-</table>
-</div>
-<h2 id="启动-webhook"><a class="header" href="#启动-webhook">启动 webhook</a></h2>
-<pre><code class="language-bash">python alertmanager_webhook.py
-</code></pre>
-<h2 id="验证链路"><a class="header" href="#验证链路">验证链路</a></h2>
-<p>最简单的办法是直接把 node_exporter 停止掉，模拟主机失联或宕机。</p>
-<pre><code class="language-bash">podman stop node_exporter
-</code></pre>
-<p>webhook 收到告警消息即为验证成功：</p>
-<pre><code class="language-bash">2026-12-12 11:54:58,845 [INFO] 收到告警通知: status=firing receiver=web\.hook alerts=1 groupKey={}:{alertname="InstanceDown"}
-2026-12-12 11:54:58,845 [INFO]
-[FIRING] InstanceDown
-  级别     : critical
-  实例     : 192.168.53.102:9100
-  开始时间 : 2026-12-12 11:54:28
-  结束时间 : -
-  summary  : 实例 192.168.53.102:9100 已掉线
-  description: node_exporter 的 192.168.53.102:9100 超过 1 分钟无法抓取。
-  指纹     : 641771e3dd6687ed
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="linux-实用技巧"><a class="header" href="#linux-实用技巧">Linux 实用技巧</a></h1>
@@ -4509,6 +4154,378 @@ echo 0 | sudo tee /sys/class/backlight/intel_backlight/bl_power   # 确保屏幕
 # 恢复 logind 默认（合盖又会休眠）
 sudo sed -i 's/^HandleLidSwitch=ignore/#HandleLidSwitch=suspend/' /etc/systemd/logind.conf
 sudo systemctl restart systemd-logind
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="monitoring"><a class="header" href="#monitoring">Monitoring</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="关于监控报警链路的最佳实践"><a class="header" href="#关于监控报警链路的最佳实践">关于监控、报警链路的最佳实践</a></h1>
+<h2 id="准备好需要的配置文件"><a class="header" href="#准备好需要的配置文件">准备好需要的配置文件</a></h2>
+<blockquote>
+<p>下面所有的配置文件和 webhook 已经整理到了 <code>https://gitee.com/nustarain/monitoring.git</code> 仓库中，可以直接克隆使用。</p>
+</blockquote>
+<pre><code class="language-bash">mkdir ~/monitoring &amp;&amp; cd ~/monitoring
+mkdir {alertmanager,grafana,prometheus}
+touch alertmanager/alertmanager.yml
+touch prometheus/{alert_rules.yml,prometheus.yml}
+touch docker-compose.yml
+</code></pre>
+<p>写这篇文章时我的宿主机的 IP 是 192.168.53.102，prometheus.yml 配置中改成当前你自己的主机地址。</p>
+<pre><code class="language-bash"># prometheus.yml
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['192.168.53.102:9093']
+
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['192.168.53.102:9090']
+
+  - job_name: 'node_exporter'
+    static_configs:
+      - targets: ['192.168.53.102:9100']
+</code></pre>
+<p>这里只写 3 个示例告警规则做演示。</p>
+<pre><code class="language-bash"># alert_rules.yml
+groups:
+  - name: basic-alerts
+    rules:
+      # 1) 实例宕机：抓取目标掉线，立即触发
+      - alert: InstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "实例 {{ $labels.instance }} 已掉线"
+          description: "{{ $labels.job }} 的 {{ $labels.instance }} 超过 1 分钟无法抓取。"
+
+      # 2) CPU 使用率过高：非 idle 占比连续 2 分钟 &gt; 85%
+      - alert: HighCPU
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) &gt; 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "实例 {{ $labels.instance }} CPU 使用率过高"
+          description: "当前 CPU 使用率 {{ printf \"%.1f\" $value }}%，超过 85%。"
+
+      # 3) 内存使用率过高
+      - alert: HighMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 &gt; 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "实例 {{ $labels.instance }} 内存使用率过高"
+          description: "当前内存使用率 {{ printf \"%.1f\" $value }}%，超过 90%。"
+</code></pre>
+<p>这里同样要修改 IP，这里配置了 alertmanager 发送告警信息的渠道，使用 webhook 的方式。</p>
+<pre><code class="language-bash"># altermanager.yml
+route:
+  group_by: ['alertname']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 1h
+  receiver: 'web.hook'
+receivers:
+  - name: 'web.hook'
+    webhook_configs:
+      - url: 'http://192.168.53.102:5000/webhook'
+        send_resolved: true
+inhibit_rules:
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [alertname, dev, instance]
+</code></pre>
+<p>webhook 只是 python 启动起来的 http 的接口，也可以使用其他的语言替代。</p>
+<pre><code class="language-bash"># alertmanager_webhook.py
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Alertmanager Webhook 接收端（Python + Flask）
+
+用途：
+    作为 Alertmanager 的 webhook_configs 接收端，先跑通
+    "Prometheus -&gt; Alertmanager -&gt; Webhook" 这条告警链路。
+
+启动：
+    pip install -r requirements.txt
+    python alertmanager_webhook.py
+
+可选环境变量：
+    WEBHOOK_PORT      监听端口，默认 5000
+    WEBHOOK_TOKEN     简单鉴权 token（配合 Alertmanager 的 Authorization 头）
+    MAX_HISTORY       内存保留的告警条数，默认 100
+    LOG_FILE          同时写入的日志文件路径，默认不写文件
+
+接口：
+    GET  /          服务说明
+    GET  /health    健康检查
+    GET  /alerts    查看最近收到的告警
+    POST /webhook   接收 Alertmanager 推送
+"""
+
+import logging
+import os
+from collections import deque
+from datetime import datetime
+from threading import Lock
+
+from flask import Flask, jsonify, request
+
+# ---------------------------------------------------------------------------
+# 配置
+# ---------------------------------------------------------------------------
+WEBHOOK_PORT = int(os.getenv("WEBHOOK_PORT", "5000"))
+WEBHOOK_TOKEN = os.getenv("WEBHOOK_TOKEN", "").strip()
+MAX_HISTORY = int(os.getenv("MAX_HISTORY", "100"))
+LOG_FILE = os.getenv("LOG_FILE", "").strip()
+
+# ---------------------------------------------------------------------------
+# 日志
+# ---------------------------------------------------------------------------
+LOG_FORMAT = "%(asctime)s [%(levelname)s] %(message)s"
+logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
+logger = logging.getLogger("alertmanager-webhook")
+
+if LOG_FILE:
+    file_handler = logging.FileHandler(LOG_FILE, encoding="utf-8")
+    file_handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    logger.addHandler(file_handler)
+
+app = Flask(__name__)
+
+# 内存中保存最近的告警，进程重启即清空
+_alert_history = deque(maxlen=MAX_HISTORY)
+_history_lock = Lock()
+
+
+# ---------------------------------------------------------------------------
+# 工具函数
+# ---------------------------------------------------------------------------
+def rfc3339_to_local(value: str) -&gt; str:
+    """把 Alertmanager 的 RFC3339 时间字符串转成可读的本地时间。"""
+    if not value or value.startswith("0001-01-01"):
+        return "-"
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return dt.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+    except (ValueError, TypeError):
+        return value
+
+
+def render_alert_message(alert: dict) -&gt; str:
+    """把单条告警渲染成可读文本。以后要转发微信/钉钉/邮件，改这里即可。"""
+    labels = alert.get("labels", {})
+    annotations = alert.get("annotations", {})
+    status = alert.get("status", "unknown")
+
+    status_icon = "[FIRING]" if status == "firing" else "[RESOLVED]"
+    lines = [
+        f"{status_icon} {labels.get('alertname', '&lt;未命名告警&gt;')}",
+        f"  级别     : {labels.get('severity', labels.get('level', '默认'))}",
+        f"  实例     : {labels.get('instance', labels.get('job', '-'))}",
+        f"  开始时间 : {rfc3339_to_local(alert.get('startsAt', ''))}",
+        f"  结束时间 : {rfc3339_to_local(alert.get('endsAt', ''))}",
+    ]
+    for key in ("summary", "description", "message"):
+        if annotations.get(key):
+            lines.append(f"  {key:9s}: {annotations[key]}")
+
+    extra = {
+        k: v
+        for k, v in labels.items()
+        if k not in ("alertname", "severity", "level", "instance", "job")
+    }
+    if extra:
+        lines.append(f"  其他标签 : {extra}")
+    lines.append(f"  指纹     : {alert.get('fingerprint', '-')}")
+    return "\n".join(lines)
+
+
+def verify_token() -&gt; bool:
+    """如果设置了 WEBHOOK_TOKEN，就校验 Authorization 头。"""
+    if not WEBHOOK_TOKEN:
+        return True
+    auth = request.headers.get("Authorization", "")
+    if auth == WEBHOOK_TOKEN or auth == f"Bearer {WEBHOOK_TOKEN}":
+        return True
+    return auth.startswith("Basic ") and WEBHOOK_TOKEN in auth
+
+
+# ---------------------------------------------------------------------------
+# 路由
+# ---------------------------------------------------------------------------
+@app.route("/")
+def index():
+    return jsonify({
+        "service": "alertmanager-webhook",
+        "auth_enabled": bool(WEBHOOK_TOKEN),
+        "endpoints": {
+            "POST /webhook": "接收 Alertmanager 告警",
+            "GET /health": "健康检查",
+            "GET /alerts": "查看最近收到的告警",
+        },
+    })
+
+
+@app.route("/health")
+def health():
+    return jsonify({
+        "status": "ok",
+        "time": datetime.now().isoformat(timespec="seconds"),
+    })
+
+
+@app.route("/alerts")
+def alerts():
+    with _history_lock:
+        data = list(_alert_history)
+    return jsonify({"count": len(data), "alerts": data})
+
+
+@app.route("/webhook", methods=["POST"])
+def webhook():
+    if not verify_token():
+        logger.warning("鉴权失败，拒绝请求，remote=%s", request.remote_addr)
+        return jsonify({"error": "unauthorized"}), 401
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        logger.warning("收到非法 payload: %r", request.data[:200])
+        return jsonify({"error": "invalid JSON payload"}), 400
+
+    status = payload.get("status", "unknown")
+    receiver = payload.get("receiver", "-")
+    group_key = payload.get("groupKey", "-")
+    alerts_list = payload.get("alerts", [])
+
+    logger.info(
+        "收到告警通知: status=%s receiver=%s alerts=%d groupKey=%s",
+        status, receiver, len(alerts_list), group_key,
+    )
+
+    for alert in alerts_list:
+        message = render_alert_message(alert)
+        logger.info("\n%s", message)
+
+        record = {
+            "receivedAt": datetime.now().isoformat(timespec="seconds"),
+            "status": status,
+            "receiver": receiver,
+            "groupKey": group_key,
+            "alert": alert,
+            "message": message,
+        }
+        with _history_lock:
+            _alert_history.append(record)
+
+        # 在这里接入你自己的通知渠道，例如：
+        # send_to_dingtalk(message)
+        # send_to_wecom(message)
+        # send_email(message)
+
+    return jsonify({"status": "ok", "received": len(alerts_list)}), 200
+
+
+if __name__ == "__main__":
+    logger.info("Alertmanager Webhook 启动，监听 0.0.0.0:%d", WEBHOOK_PORT)
+    app.run(host="0.0.0.0", port=WEBHOOK_PORT, debug=False)
+</code></pre>
+<h2 id="启动所有的服务"><a class="header" href="#启动所有的服务">启动所有的服务</a></h2>
+<p>我是使用 podman 来启动的 node_exporter、 prometheus、 grafana 和 alertmanager。</p>
+<pre><code class="language-bash"># docker-compose.yml
+services:
+  node_exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    container_name: node_exporter
+    command:
+      - '--path.rootfs=/host'
+    network_mode: host
+    pid: host
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - '/:/host:ro,rslave'
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: prometheus
+    # 镜像内以 nobody(65534) 运行；rootless podman 下把宿主 uid(1000) 映射成容器内 65534，
+    # 这样命名卷（宿主持有 1000:1000）对容器进程可写，宿主侧文件也不会变成难以管理的 subuid
+    userns_mode: "keep-id:uid=65534,gid=65534"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    network_mode: host
+
+  grafana:
+    image: grafana/grafana-enterprise:13.3.2
+    container_name: grafana
+    # 镜像内以 grafana(472):root(0) 运行，同理映射宿主 uid -&gt; 472、宿主 gid -&gt; 0
+    userns_mode: "keep-id:uid=472,gid=0"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./grafana/data:/var/lib/grafana
+    network_mode: host
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.35.1
+    container_name: alertmanager
+    userns_mode: "keep-id:uid=65534,gid=65534"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    network_mode: host
+    
+volumes:
+  prometheus_data:
+</code></pre>
+<pre><code class="language-bash">podman compose up -d
+</code></pre>
+<p>各个服务监听的端口：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: center">node_exporter</th><th style="text-align: center">prometheus</th><th style="text-align: center">grafana</th><th style="text-align: center">altermanager</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: center">9100</td><td style="text-align: center">9090</td><td style="text-align: center">3000</td><td style="text-align: center">9093</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="启动-webhook"><a class="header" href="#启动-webhook">启动 webhook</a></h2>
+<pre><code class="language-bash">python alertmanager_webhook.py
+</code></pre>
+<h2 id="验证链路"><a class="header" href="#验证链路">验证链路</a></h2>
+<p>最简单的办法是直接把 node_exporter 停止掉，模拟主机失联或宕机。</p>
+<pre><code class="language-bash">podman stop node_exporter
+</code></pre>
+<p>webhook 收到告警消息即为验证成功：</p>
+<pre><code class="language-bash">2026-12-12 11:54:58,845 [INFO] 收到告警通知: status=firing receiver=web\.hook alerts=1 groupKey={}:{alertname="InstanceDown"}
+2026-12-12 11:54:58,845 [INFO]
+[FIRING] InstanceDown
+  级别     : critical
+  实例     : 192.168.53.102:9100
+  开始时间 : 2026-12-12 11:54:28
+  结束时间 : -
+  summary  : 实例 192.168.53.102:9100 已掉线
+  description: node_exporter 的 192.168.53.102:9100 超过 1 分钟无法抓取。
+  指纹     : 641771e3dd6687ed
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="linux-环境变量配置指南"><a class="header" href="#linux-环境变量配置指南">Linux 环境变量配置指南</a></h1>

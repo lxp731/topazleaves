@@ -16,6 +16,10 @@
 
 - [Ollama Service Discovery](./ollama_services_found.md)
 
+- [FZF](./fzf/fzf.md)
+  - [FZF Replace Bash Completion](./fzf/fzf_completion.md)
+  - [FZF Integrate Git](./fzf/fzf_integrate_git.md)
+
 - [ZSH](./zsh/zsh.md)
   - [oh-my-zsh](./zsh/oh-my-zsh.md)
   - [powerlevel10K](./zsh/powerlevel10k.md)
@@ -26,25 +30,22 @@
   - [zsh-auto-venv](./zsh/zsh-auto-venv.md)
   - [zsh-fzf-tab](./zsh/fzf-tab.md)
 
-- [FZF](./fzf/fzf.md)
-  - [FZF Replace Bash Completion](./fzf/fzf_completion.md)
-  - [FZF Integrate Git](./fzf/fzf_integrate_git.md)
-
-- [Podman](./podman/podman.md)
-  - [Podman Init](./podman/podman_init.md)
-  - [Podman uid & gid](./podman/podman_uid_gid.md)
-
 - [CI & CD](./ci_cd/ci_cd.md)
   - [Gitlab CI](./ci_cd/gitlab_ci.md)
   - [Jenkins CI](./ci_cd/jenkins_ci.md)
 
-- [Monitoring](./monitoring/monitoring.md)
-  - [Best Practices](./monitoring/best_practices.md)
+- [Podman](./podman/podman.md)
+  - [Podman Init](./podman/podman_init.md)
+  - [Podman Proxy](./podman/podman_proxy.md)
+  - [Podman uid & gid](./podman/podman_uid_gid.md)
 
 - [Linux Tips](./linux-tips/linux_tips.md)
   - [Linux 2FA Auth](./linux-tips/linux_2FA.md)
   - [Disable Hibernation](./linux-tips/disable_sleep.md)
   - [Lib Close Screen Off](./linux-tips/lib_close_screen_off.md)
+
+- [Monitoring](./monitoring/monitoring.md)
+  - [Best Practices](./monitoring/best_practices.md)
 
 - [ENV & Config](./env/env_variable_setting.md)
   - [Basic .bashrc](./env/bashrc_setting.md)
