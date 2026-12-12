@@ -38,6 +38,9 @@
   - [Gitlab CI](./ci_cd/gitlab_ci.md)
   - [Jenkins CI](./ci_cd/jenkins_ci.md)
 
+- [Monitoring](./monitoring/monitoring.md)
+  - [Best Practices](./monitoring/best_practices.md)
+
 - [Linux Tips](./linux-tips/linux_tips.md)
   - [Linux 2FA Auth](./linux-tips/linux_2FA.md)
   - [Disable Hibernation](./linux-tips/disable_sleep.md)

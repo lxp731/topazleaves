@@ -1,5 +1,5 @@
 [book]
-title = "TOPAZ LEAF"
+title = "Burgess Leo"
 authors = ["Burgess Leo"]
 description = "The program book about Linux."
 language = "zh-cn"
@@ -11,6 +11,9 @@ default-theme = "rust"
 preferred-dark-theme = "rust"
 git-repository-url = "https://github.com/lxp731/topazleaves.git"
 mathjax-support = true
+additional-js = ["theme/code-collapse.js"]
+additional-css = ["theme/code-collapse.css"]
+
 
 [output.html.fold]
 enable = true

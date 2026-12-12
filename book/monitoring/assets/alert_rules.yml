@@ -1,0 +1,32 @@
+groups:
+  - name: basic-alerts
+    rules:
+      # 1) 实例宕机：抓取目标掉线，立即触发
+      - alert: InstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "实例 {{ $labels.instance }} 已掉线"
+          description: "{{ $labels.job }} 的 {{ $labels.instance }} 超过 1 分钟无法抓取。"
+
+      # 2) CPU 使用率过高：非 idle 占比连续 2 分钟 > 85%
+      - alert: HighCPU
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "实例 {{ $labels.instance }} CPU 使用率过高"
+          description: "当前 CPU 使用率 {{ printf \"%.1f\" $value }}%，超过 85%。"
+
+      # 3) 内存使用率过高
+      - alert: HighMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "实例 {{ $labels.instance }} 内存使用率过高"
+          description: "当前内存使用率 {{ printf \"%.1f\" $value }}%，超过 90%。"

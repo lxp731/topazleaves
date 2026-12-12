@@ -1,0 +1,51 @@
+services:
+  node_exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    container_name: node_exporter
+    command:
+      - '--path.rootfs=/host'
+    network_mode: host
+    pid: host
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - '/:/host:ro,rslave'
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: prometheus
+    # 镜像内以 nobody(65534) 运行；rootless podman 下把宿主 uid(1000) 映射成容器内 65534，
+    # 这样命名卷（宿主持有 1000:1000）对容器进程可写，宿主侧文件也不会变成难以管理的 subuid
+    userns_mode: "keep-id:uid=65534,gid=65534"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    network_mode: host
+
+  grafana:
+    image: grafana/grafana-enterprise:13.3.2
+    container_name: grafana
+    # 镜像内以 grafana(472):root(0) 运行，同理映射宿主 uid -> 472、宿主 gid -> 0
+    userns_mode: "keep-id:uid=472,gid=0"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./grafana/data:/var/lib/grafana
+    network_mode: host
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.35.1
+    container_name: alertmanager
+    userns_mode: "keep-id:uid=65534,gid=65534"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    network_mode: host
+    
+volumes:
+  prometheus_data:
