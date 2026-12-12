@@ -16,8 +16,8 @@
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-2459343d.css">
-        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "rust";
-            window.path_to_searchindex_js = "searchindex-de017e1d.js";
+            window.path_to_searchindex_js = "searchindex-710adef6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-30931776.js"></script>
+        <script src="toc-cb9c81ab.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -1075,7 +1075,7 @@ paru -S 你的项目名
 <li>提高打字效率</li>
 <li>降低重复性劳损风险</li>
 </ul>
-<p><img src="https://colemak.com/wiki/images/e/ef/Colemak_fingers.png" alt="Colemak 指法图"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="https://colemak.com/wiki/images/e/ef/Colemak_fingers.png" alt="Colemak 指法图"><span class="img-wrapper"><img src="https://colemak.com/wiki/images/e/ef/Colemak_fingers.png" alt="Colemak 指法图"></span></label></p>
 <h2 id="qwerty-键盘布局"><a class="header" href="#qwerty-键盘布局">QWERTY 键盘布局</a></h2>
 <h3 id="切换回-qwerty-布局"><a class="header" href="#切换回-qwerty-布局">切换回 QWERTY 布局</a></h3>
 <pre><code class="language-bash">setxkbmap us; xset -r 66
@@ -3025,6 +3025,110 @@ EOF
 <pre><code class="language-bash">source ~/.bashrc
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="podman"><a href="#podman" class="header">Podman</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="podman-初始化"><a class="header" href="#podman-初始化">Podman 初始化</a></h1>
+<h2 id="设置-podman-短前缀拉取和镜像加速"><a class="header" href="#设置-podman-短前缀拉取和镜像加速">设置 podman 短前缀拉取和镜像加速</a></h2>
+<pre><code class="language-bash">vim ~/.config/containers/registries.conf
+</code></pre>
+<pre><code class="language-ini"># --- 短前缀：未写 registry 时按顺序搜索这些仓库 ---
+# 只保留 docker.io，这样 `podman pull nginx` 等价于 docker.io/library/nginx
+# 且只有一个搜索项时 podman 不会交互式询问。
+unqualified-search-registries = ["docker.io"]
+
+# --- 镜像加速：docker.io 走镜像站，失败后自动回退官方源 ---
+[[registry]]
+prefix = "docker.io"
+location = "docker.io"
+
+[[registry.mirror]]
+location = "docker.xuanyuan.me"
+
+[[registry.mirror]]
+location = "docker.1ms.run"
+
+[[registry.mirror]]
+location = "docker.m.daocloud.io"
+
+[[registry]]
+prefix = "ghcr.io"
+location = "ghcr.io"
+
+[[registry.mirror]]
+location = "ghcr.m.daocloud.io"
+</code></pre>
+<h2 id="设置-podman-禁用宿主机代理"><a class="header" href="#设置-podman-禁用宿主机代理">设置 podman 禁用宿主机代理</a></h2>
+<pre><code class="language-bash">vim ~/.config/containers/containers.conf
+</code></pre>
+<pre><code class="language-ini">[containers]
+# 禁用自动继承宿主机代理变量（关键）
+http_proxy = false
+https_proxy = false
+HTTP_PROXY = false
+HTTPS_PROXY = false
+</code></pre>
+<h2 id="设置-podman-存储"><a class="header" href="#设置-podman-存储">设置 podman 存储</a></h2>
+<pre><code class="language-bash">vim ~/.config/containers/storage.conf
+</code></pre>
+<pre><code class="language-ini">[storage]
+driver = "overlay"
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="podman-uid--gid"><a class="header" href="#podman-uid--gid">Podman uid &amp; gid</a></h1>
+<p>Podman 会把宿主机中的普通用户映射为 Podman 容器中的用户，映射的规则写在 <code>/etc/subuid</code> 和 <code>/etc/subgid</code> 中。</p>
+<pre><code class="language-bash">❯ id knight
+uid=1000(knight) gid=1000(knight)
+
+❯ grep knight /etc/subuid /etc/subgid
+/etc/subuid:knight:100000:65536
+/etc/subgid:knight:100000:65536
+</code></pre>
+<p>Podman 默认会把当前使用 podman 的这个用户映射为容器内的 root 用户。
+在这个例子中会把 knight 用户映射为容器中的 root 用户，用 uid 映射就是宿主机的 1000 映射为容器的 0。容器内从 UID=1 的用户开始就开始落在了宿主机的“虚拟映射范围”，落在 100000-165535 范围内的都归 knight 用户所管控，<strong>但是不是映射为 knight 用户</strong>，可以使用 <code>podman top {container_name} user huser</code> 查看这个容器的映射信息，HUSER（HostUser） 一列应该是 1000，即对应宿主机的 knight。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: center">宿主机 uid</th><th style="text-align: center">容器 uid</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: center">1000</td><td style="text-align: center">0</td></tr>
+<tr><td style="text-align: center">100000</td><td style="text-align: center">1</td></tr>
+<tr><td style="text-align: center">165535</td><td style="text-align: center">65536</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="挂在路径遇到权限问题怎么处理"><a class="header" href="#挂在路径遇到权限问题怎么处理">挂在路径遇到权限问题怎么处理</a></h2>
+<h3 id="修改主机上挂载路径属主与属组"><a class="header" href="#修改主机上挂载路径属主与属组">修改主机上挂载路径属主与属组</a></h3>
+<pre><code class="language-bash"># prom/prometheus:v3.16.0 镜像使用的是 65534 的 UID，可以这样改
+podman unshare chown -R 65534:65534 ./prometheus
+</code></pre>
+<h3 id="强行将容器内的用户映射为当前宿主机的用户"><a class="header" href="#强行将容器内的用户映射为当前宿主机的用户">强行将容器内的用户映射为当前宿主机的用户</a></h3>
+<p>如果镜像内部预设了特定的非 root 用户（例如 UID 1000），而你宿主机用户的 UID 是 1000 或者不是 1000，都可以使用 keep-id:uid=…,gid=… 语法，将宿主机 UID 强制映射为容器内的指定 UID。</p>
+<pre><code class="language-bash">podman run -d --name my-app \
+  --userns=keep-id:uid=65534,gid=65534 \
+  -v $(pwd)/data:/app/data:Z \
+  prom/prometheus:v3.16.0
+</code></pre>
+<blockquote>
+<p>keep-id 的含义是保持当前宿主机中使用的用户的 UID 不变，强制用宿主机的用户身份代替容器内 65534 用户的身份。</p>
+</blockquote>
+<p>在 podman compose 中可以这样写：</p>
+<pre><code class="language-bash">services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: prometheus
+    # 镜像内以 nobody(65534) 运行；rootless podman 下把宿主 uid(1000) 映射成容器内 65534，
+    # 这样命名卷（宿主持有 1000:1000）对容器进程可写，宿主侧文件也不会变成难以管理的 subuid
+    userns_mode: "keep-id:uid=65534,gid=65534"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    network_mode: host
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="cicd持续集成与持续部署"><a class="header" href="#cicd持续集成与持续部署">CI/CD：持续集成与持续部署</a></h1>
 <h2 id="概述"><a class="header" href="#概述">概述</a></h2>
 <p>CI/CD（持续集成/持续部署）是现代软件开发的核心实践，旨在简化和加速软件开发生命周期。</p>
@@ -3552,7 +3656,7 @@ notify-slack:
 </li>
 <li>
 <p>BUILD_NUMBER：当前构建的编号（每次构建递增）。</p>
-<p><img src="img/build_num.png" alt="Build number"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/build_num.png" alt="Build number"><span class="img-wrapper"><img src="img/build_num.png" alt="Build number"></span></label></p>
 </li>
 <li>
 <p>GIT_COMMIT：当前 Git 提交的 SHA-1 哈希值（前 7 位即可）。</p>
@@ -5651,7 +5755,7 @@ endif
 :PlugClean
 </code></pre>
 <h2 id="截图"><a class="header" href="#截图">截图</a></h2>
-<p><img src="https://github.com/preservim/nerdtree/raw/master/screenshot.png" alt="NERDTree 截图"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="https://github.com/preservim/nerdtree/raw/master/screenshot.png" alt="NERDTree 截图"><span class="img-wrapper"><img src="https://github.com/preservim/nerdtree/raw/master/screenshot.png" alt="NERDTree 截图"></span></label></p>
 <p>更多详细信息请参考：</p>
 <ul>
 <li><a href="https://vimawesome.com/plugin/nerdtree-red">VimAwesome</a></li>
@@ -5903,7 +6007,7 @@ git commit -m "Initial vim configuration"
 :profile pause
 </code></pre>
 <h2 id="截图-1"><a class="header" href="#截图-1">截图</a></h2>
-<p><img src="https://camo.githubusercontent.com/5ee5b6171cda9ea0eb6ea834185b2ef869e7cb0f81ded740e9c396b8cc47a23e/687474703a2f2f692e696d6775722e636f6d2f6a534377476a552e6769663f31" alt="NERDTree Git 插件效果"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="https://camo.githubusercontent.com/5ee5b6171cda9ea0eb6ea834185b2ef869e7cb0f81ded740e9c396b8cc47a23e/687474703a2f2f692e696d6775722e636f6d2f6a534377476a552e6769663f31" alt="NERDTree Git 插件效果"><span class="img-wrapper"><img src="https://camo.githubusercontent.com/5ee5b6171cda9ea0eb6ea834185b2ef869e7cb0f81ded740e9c396b8cc47a23e/687474703a2f2f692e696d6775722e636f6d2f6a534377476a552e6769663f31" alt="NERDTree Git 插件效果"></span></label></p>
 <p>NERDTree Git 插件为 NERDTree 添加了 Git 状态显示功能，让开发者可以直观地看到文件的版本控制状态。通过合理配置，可以大大提高开发效率。</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="youcompletemevim-代码补全引擎"><a class="header" href="#youcompletemevim-代码补全引擎">YouCompleteMe：Vim 代码补全引擎</a></h1>
@@ -6154,7 +6258,7 @@ def Settings(**kwargs):
     }
 </code></pre>
 <h2 id="截图-2"><a class="header" href="#截图-2">截图</a></h2>
-<p><img src="https://camo.githubusercontent.com/ff645d6ac63801b82adf04c354be7edfce79c60f38889f441b351dd8fe27372b/68747470733a2f2f692e696d6775722e636f6d2f304f50346f6f642e676966" alt="YouCompleteMe 效果演示"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="https://camo.githubusercontent.com/ff645d6ac63801b82adf04c354be7edfce79c60f38889f441b351dd8fe27372b/68747470733a2f2f692e696d6775722e636f6d2f304f50346f6f642e676966" alt="YouCompleteMe 效果演示"><span class="img-wrapper"><img src="https://camo.githubusercontent.com/ff645d6ac63801b82adf04c354be7edfce79c60f38889f441b351dd8fe27372b/68747470733a2f2f692e696d6775722e636f6d2f304f50346f6f642e676966" alt="YouCompleteMe 效果演示"></span></label></p>
 <p>YouCompleteMe 是一个功能强大的代码补全引擎，支持多种编程语言。虽然安装和配置相对复杂，但一旦配置完成，可以显著提高编码效率。</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="vim-系统剪贴板支持配置"><a class="header" href="#vim-系统剪贴板支持配置">Vim 系统剪贴板支持配置</a></h1>
@@ -8703,6 +8807,9 @@ NO_PROXY=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 <pre><code class="language-ini">[containers]
 # 禁用自动继承宿主机代理变量（关键）
 http_proxy = false
+https_proxy = false
+HTTP_PROXY = false
+HTTPS_PROXY = false
 
 # 手动指定代理，使用 host.containers.internal 指向宿主机
 env = [
@@ -9107,11 +9214,11 @@ networks:
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-abc7f01d.js"></script>
-        <script src="book-a0b12cfe.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

@@ -23,6 +23,9 @@ Podman 默认行为：
 [containers]
 # 禁用自动继承宿主机代理变量（关键）
 http_proxy = false
+https_proxy = false
+HTTP_PROXY = false
+HTTPS_PROXY = false
 
 # 手动指定代理，使用 host.containers.internal 指向宿主机
 env = [
